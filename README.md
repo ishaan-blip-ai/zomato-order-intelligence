@@ -19,6 +19,9 @@ This is a fictional exercise; no real Zomato data, policy or system is involved.
 - **LLM (triage, answers, judge):** local `Qwen/Qwen2.5-0.5B-Instruct` via Transformers on
   CPU. A deterministic stub with the same signatures is used automatically if the model
   cannot be loaded (`ASSISTANT_STUB=1` forces it); `app/assistant.llm_is_stub()` reports which.
+  The 0.5B model handles triage and answer text well but is unreliable at the judge's strict
+  5-key JSON, so the LLM judge falls back to the deterministic overlap scorer per item (the
+  fallback count is recorded in `reports/partD_support_assistant.md`).
 - **Embeddings:** `all-MiniLM-L6-v2` (384-dim, normalised).
 - **Cross-encoder re-ranker:** `cross-encoder/ms-marco-MiniLM-L-6-v2`.
 - **Vector store:** ChromaDB, in-process with local persistence (`chroma_store/`, gitignored,

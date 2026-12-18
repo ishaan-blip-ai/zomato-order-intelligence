@@ -39,10 +39,12 @@ R.append("# Part E -- Serving, MLOps, Monitoring and Responsible AI\n")
 # ===========================================================================
 V.append("# Verification Log\n")
 V.append("## Release gates -- passing run\n```")
-p1 = subprocess.run([PY, "mlops/pipeline_gates.py"], capture_output=True, text=True, env={"PYTHONPATH": ".", **__import__("os").environ})
+ENV = {"PYTHONPATH": ".", **__import__("os").environ}
+RUN = dict(capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV)
+p1 = subprocess.run([PY, "mlops/pipeline_gates.py"], **RUN)
 V.append(p1.stdout.strip() + f"\n(exit status {p1.returncode})")
 V.append("```\n## Release gates -- deliberate failing run (one feature forced constant)\n```")
-p2 = subprocess.run([PY, "mlops/pipeline_gates.py", "--fail-demo"], capture_output=True, text=True, env={"PYTHONPATH": ".", **__import__("os").environ})
+p2 = subprocess.run([PY, "mlops/pipeline_gates.py", "--fail-demo"], **RUN)
 V.append(p2.stdout.strip() + f"\n(exit status {p2.returncode})")
 V.append("```\n")
 R.append("## 1. Release gates\n")
@@ -58,7 +60,7 @@ R.append(
 # ===========================================================================
 # API checks (equality, 422, refusal) via subprocess for the log
 # ===========================================================================
-ap = subprocess.run([PY, "tests/api_checks.py"], capture_output=True, text=True, env={"PYTHONPATH": ".", **__import__("os").environ})
+ap = subprocess.run([PY, "tests/api_checks.py"], **RUN)
 V.append("## API checks (tests/api_checks.py)\n```")
 V.append((ap.stdout + ap.stderr).strip() + f"\n(exit status {ap.returncode})")
 V.append("```\n")

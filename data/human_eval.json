@@ -1,0 +1,50 @@
+[
+ {
+  "question": "I never received the paneer roll I paid for, can I get compensated?",
+  "assistant_answer": "No, you cannot get compensated for receiving an order that was canceled after preparation had started. The policy states that if an order is cancelled after preparation has started, it will receive a refund of at most 50% of the food value. Since your order was canceled before preparation began, this policy does not apply to your case.",
+  "judge_accuracy": 3,
+  "human_accuracy": null
+ },
+ {
+  "question": "How long until my cancelled order's money comes back?",
+  "assistant_answer": "5 to 7 working days",
+  "judge_accuracy": 5,
+  "human_accuracy": null
+ },
+ {
+  "question": "The restaurant already started cooking and I cancelled, what do I get back?",
+  "assistant_answer": "If you cancel an order after preparing it, you will receive a full refund of your original payment method within 5 to 7 working days.",
+  "judge_accuracy": 4,
+  "human_accuracy": null
+ },
+ {
+  "question": "My food came 40 minutes later than promised, do I get anything?",
+  "assistant_answer": "No, you do not get any delay credit or refund for a food delivery that arrives 40 minutes after your promised arrival time. The policy states that if delivery exceeds the promised arrival time by more than 30 minutes, a delay credit of INR 75 is added to the wallet. Since your delivery was 40 minutes late, you would receive an additional delay credit of INR 75.",
+  "judge_accuracy": 3,
+  "human_accuracy": null
+ },
+ {
+  "question": "The delivery partner is not picking up calls",
+  "assistant_answer": "The delivery partner is not picking up calls.",
+  "judge_accuracy": 3,
+  "human_accuracy": null
+ },
+ {
+  "question": "UPI debited my bank but there is no order in the app",
+  "assistant_answer": "If you have received an UPI transaction where your bank account has been credited but there is no corresponding order in the app, it indicates that the transaction was processed successfully, but the order was not placed yet. The system will automatically reverse the funds once the order is placed, ensuring that the balance remains correct. This process typically takes about 3 business days to complete.",
+  "judge_accuracy": 2,
+  "human_accuracy": null
+ },
+ {
+  "question": "Can I pay cash for a 4,500 rupee party order?",
+  "assistant_answer": "No, you cannot pay cash for a 4,500 rupee party order as per the provided policies:\n\n- ZPOL-PY-02 states that cash on delivery is not available for orders above INR 3,000.\n- ZPOL-PY-01 indicates that when money is debited but the order is not placed, the amount is automatically reversed within 3 working days.\n- ZPOL-RF-02 specifies that an order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days.\n\nGiven these policies, paying cash would",
+  "judge_accuracy": 4,
+  "human_accuracy": null
+ },
+ {
+  "question": "I want all my personal data erased",
+  "assistant_answer": "I'm sorry, but there appears to be an error in your question as it stands. The provided policies do not mention any action related to erasing personal data from an account. Therefore, I cannot provide a specific answer based on the information given. To address your request for all personal data to be erased, you would need additional context about how this process should be carried out.",
+  "judge_accuracy": 2,
+  "human_accuracy": null
+ }
+]
