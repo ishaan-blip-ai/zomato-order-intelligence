@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Part D vector store (rebuilt by scripts/partD_build_index.py)
+chroma_store/
+
+# Runtime logs (prediction logs are NOT committed on purpose)
+logs/
+
+# Hugging Face / torch caches
+.cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# NOTE: generated data (data/*.csv, data/*.json) and saved models
+# (models/*.joblib, *.pt, *.json) ARE committed. Do not add patterns for them.
