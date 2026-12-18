@@ -19,10 +19,13 @@ import joblib
 from fastapi.testclient import TestClient
 from sklearn.metrics import confusion_matrix, average_precision_score, root_mean_squared_error
 
+import time
+import httpx
 from app.main import app
 from mlops import monitoring, drift
 from mlops.pipeline_gates import run_all
 from src.reporting import md_table
+from src.features import NUMERIC_FEATURES
 
 R, V = [], []  # report, verification log
 PY = sys.executable
@@ -77,13 +80,35 @@ R.append(
 # ===========================================================================
 # Docker statement (Docker not installed on this machine)
 # ===========================================================================
+# Real Uvicorn run + /health call (the no-Docker alternative required by the brief).
+uproc = subprocess.Popen([PY, "-m", "uvicorn", "app.main:app", "--port", "8011"],
+                         env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+health_out = "server did not become ready"
+for _ in range(90):
+    try:
+        resp = httpx.get("http://127.0.0.1:8011/health", timeout=1.0)
+        health_out = f"HTTP {resp.status_code}  {json.dumps(resp.json())}"
+        break
+    except Exception:
+        time.sleep(1)
+uproc.terminate()
+try:
+    uproc.wait(timeout=10)
+except Exception:
+    uproc.kill()
+V.append("## Live Uvicorn run (no-Docker alternative)\n```")
+V.append("$ uvicorn app.main:app --host 0.0.0.0 --port 8011\n"
+         "$ GET http://127.0.0.1:8011/health\n" + health_out)
+V.append("```\n")
+
 V.append("## Docker build/run\n```")
 V.append("Docker is not installed on the build machine, so `docker build` and `docker run` could\n"
-         "not be executed. The Dockerfile is committed and graded by reading it; the same API was\n"
-         "run locally with Uvicorn and the checks above pass. Commands that would be used:\n"
+         "not be executed. The Dockerfile is committed and graded by reading it; the API was run\n"
+         "locally with Uvicorn instead (see the live run above, with its real /health response).\n"
+         "The commands that WOULD be used, with their expected results, are:\n"
          "  docker build -t zomato-oip .\n"
          "  docker run -p 8000:8000 zomato-oip\n"
-         "  curl http://localhost:8000/health   ->  {\"status\": \"ok\"}\n"
+         "  curl http://localhost:8000/health   (expected ->  {\"status\": \"ok\"})\n"
          "Inside the container /support/ask returns the refusal string (refused=true) unless the\n"
          "Chroma store and model downloads are present, which is acceptable per the brief.")
 V.append("```\n")
@@ -135,7 +160,10 @@ V.append("```\n")
 # ===========================================================================
 # Drift (test and shifted)
 # ===========================================================================
-not_model = {"prep_time_min", "rider_load"}  # monitored but matches the leakage decision note
+# A drift input is "not a model feature" only if it is absent from the feature set.
+# Here every monitored numeric input is kept as a feature, so this set is empty,
+# consistent with the leakage register and DR-1 (prep_time_min and rider_load are kept).
+not_model = set(drift.NUMERIC_DRIFT) - set(NUMERIC_FEATURES)
 drift_test = drift.compute_drift(train, test, not_model)
 shifted = drift.make_shifted(test, seed=42)
 drift_shift = drift.compute_drift(train, shifted, not_model)

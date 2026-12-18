@@ -10,7 +10,7 @@ Three gates (data-quality, model, output) each return pass/fail with reasons and
 
 ## 3. Structured logging and monitoring
 
-Each prediction writes one JSON line to `logs/predictions.jsonl` (gitignored) with timestamp, model version, endpoint, prediction, a confidence value and latency, and never the raw body or personal data. Over 200 simulated requests: counter {'total_predictions': 200, 'total_errors': 0}, flagged-gauge (last 100 cancel predictions) 0.360, latency **P50 20.13 ms, P95 22.83 ms, P99 23.76 ms**. The P99 matters more than the average because it captures the slow tail that users actually feel; a good mean can still hide unacceptable worst-case latency.
+Each prediction writes one JSON line to `logs/predictions.jsonl` (gitignored) with timestamp, model version, endpoint, prediction, a confidence value and latency, and never the raw body or personal data. Over 200 simulated requests: counter {'total_predictions': 200, 'total_errors': 0}, flagged-gauge (last 100 cancel predictions) 0.360, latency **P50 12.96 ms, P95 20.78 ms, P99 28.74 ms**. The P99 matters more than the average because it captures the slow tail that users actually feel; a good mean can still hide unacceptable worst-case latency.
 
 ## 4. Drift detection
 
@@ -21,8 +21,8 @@ Reference = `data/train.csv`. **(a) vs the unshifted test set:**
 | items | 0.0080 | 0.9996 | 0.0007 | 6 | no drift | model feature |
 | order_value_inr | 0.0133 | 0.8861 | 0.0017 | 10 | no drift | model feature |
 | distance_km | 0.0142 | 0.8471 | 0.0031 | 10 | no drift | model feature |
-| prep_time_min | 0.0144 | 0.8324 | 0.0030 | 10 | no drift | not a model feature |
-| rider_load | 0.0048 | 1.0000 | 0.0009 | 5 | no drift | not a model feature |
+| prep_time_min | 0.0144 | 0.8324 | 0.0030 | 10 | no drift | model feature |
+| rider_load | 0.0048 | 1.0000 | 0.0009 | 5 | no drift | model feature |
 | promo_used | 0.0080 | 0.9996 | 0.0000 | 1 | no drift | model feature |
 | weather | nan | nan | 0.0007 | 4 | no drift | categorical (4 categories) |
 
@@ -33,8 +33,8 @@ Reference = `data/train.csv`. **(a) vs the unshifted test set:**
 | items | 0.0080 | 0.9996 | 0.0007 | 6 | no drift | model feature |
 | order_value_inr | 0.0133 | 0.8861 | 0.0017 | 10 | no drift | model feature |
 | distance_km | 0.6178 | 0.0000 | 4.8945 | 10 | significant drift | model feature |
-| prep_time_min | 0.0144 | 0.8324 | 0.0030 | 10 | no drift | not a model feature |
-| rider_load | 0.0048 | 1.0000 | 0.0009 | 5 | no drift | not a model feature |
+| prep_time_min | 0.0144 | 0.8324 | 0.0030 | 10 | no drift | model feature |
+| rider_load | 0.0048 | 1.0000 | 0.0009 | 5 | no drift | model feature |
 | promo_used | 0.0080 | 0.9996 | 0.0000 | 1 | no drift | model feature |
 | weather | nan | nan | 0.2326 | 4 | significant drift | categorical (4 categories) |
 

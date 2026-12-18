@@ -32,7 +32,8 @@ def _log(endpoint: str, prediction, confidence: float, model_version: str, laten
     os.makedirs("logs", exist_ok=True)
     rec = {"timestamp": datetime.now(timezone.utc).isoformat(), "endpoint": endpoint,
            "model_version": model_version, "prediction": prediction,
-           "confidence": round(float(confidence), 4), "latency_ms": round(latency_ms, 2)}
+           "confidence": (round(float(confidence), 4) if confidence is not None else None),
+           "latency_ms": round(latency_ms, 2)}
     with open(LOG_PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec) + "\n")
     monitoring.record(endpoint, prediction, confidence, latency_ms)
@@ -102,7 +103,8 @@ def predict_eta(order: OrderFeatures):
     t0 = time.perf_counter()
     eta = float(MODELS["eta"].predict(order.to_frame())[0])
     ms = (time.perf_counter() - t0) * 1000
-    _log("/predict/eta", round(eta, 2), eta, MODELS["eta_version"], ms)
+    # ETA is a point regression estimate, so there is no probabilistic confidence (null).
+    _log("/predict/eta", round(eta, 2), None, MODELS["eta_version"], ms)
     # full-precision value so training/serving equality is testable to 1e-9
     return {"eta_minutes": eta, "eta_minutes_display": round(eta, 2), "model_version": MODELS["eta_version"]}
 

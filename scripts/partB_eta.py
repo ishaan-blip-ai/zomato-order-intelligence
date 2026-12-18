@@ -344,7 +344,8 @@ final_test = {
     "test_mae": round(float(mean_absolute_error(y_test, pred_test)), 4),
     "test_r2": round(float(r2_score(y_test, pred_test)), 4),
 }
-log_run("FINAL", best_name, {"chosen": True}, cand_scores[best_name], cand_std[best_name], final_val_rmse,
+log_run("FINAL", best_name, {**cand_params[best_name], "chosen": True}, cand_scores[best_name],
+        cand_std[best_name], final_val_rmse,
         "chosen model; refit on full train; sole row with test metrics", final_test)
 
 cols = ["run_id", "model", "data_version", "params_json", "cv_rmse_mean", "cv_rmse_std",

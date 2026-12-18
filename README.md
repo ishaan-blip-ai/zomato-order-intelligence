@@ -101,10 +101,10 @@ On Linux/macOS use `PYTHONPATH=. python ...`; on Windows PowerShell use
 | 5 | `PYTHONPATH=. python scripts/partB_neural.py` | `NN test PR-AUC ~0.31 cost ~5587; S2 PR-AUC ~0.34 cost ~5280` |
 | 6 | `PYTHONPATH=. python scripts/partC_customer_intelligence.py` | `chosen K=3; CF global 1.19 item 1.02; top5 user1 [71,58,56,46,6]` |
 | 7 | `PYTHONPATH=. python scripts/partD_build_index.py` | `Chroma collection rebuilt: help_center | documents: 18` |
-| 8 | `PYTHONPATH=. python scripts/partD_support_assistant.py` | triage accuracy, chosen guard threshold, judge means |
+| 8 | `PYTHONPATH=. python scripts/partD_support_assistant.py` | `triage zero acc 0.920 few acc 0.900; chosen guard threshold 0.25; judge means ~4.1-4.4` |
 | 9 | `PYTHONPATH=. python mlops/pipeline_gates.py` | `[PASS] data_quality / model / output` (exit 0) |
 | 10 | `PYTHONPATH=. python tests/api_checks.py` | `ALL API CHECKS PASSED` |
-| 11 | `PYTHONPATH=. python scripts/partE_serving_and_responsible_ai.py` | latency P50/P95/P99 + shifted distance PSI |
+| 11 | `PYTHONPATH=. python scripts/partE_serving_and_responsible_ai.py` | `gates pass exit 0; fail-demo exit 1; api_checks exit 0; latency P50/P95/P99 ~20/23/24 ms; shifted distance PSI 4.9; selection ratio 0.69` |
 
 Steps 7-8 download the models on first run (cached afterwards). Step 8 writes
 `data/human_eval.json`; the student grades its 8 answers, after which re-running
