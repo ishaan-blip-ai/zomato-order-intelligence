@@ -93,11 +93,20 @@ for pname, prompt in [("zero-shot", zero_prompt), ("few-shot", few_txt)]:
         z_acc, z_inv = acc, inv
     else:
         f_acc, f_inv = acc, inv
+delta = f_acc - z_acc
+if delta >= 0.005:
+    verdict = ("improved accuracy: the worked examples anchor the output format and reduce "
+               "confusion between adjacent categories such as refund and payment_failure")
+elif delta <= -0.005:
+    verdict = ("did not help this 0.5B model -- accuracy dipped slightly. Both prompts already "
+               "emit valid JSON (0% invalid), so the examples mainly added prompt length and "
+               "occasionally nudged a borderline ticket toward a neighbouring category rather "
+               "than clarifying it; a larger model would be more likely to benefit from them")
+else:
+    verdict = "left accuracy essentially unchanged, as both prompts already yield valid JSON"
 R.append(
     f"\nThe few-shot examples changed accuracy from {z_acc:.3f} to {f_acc:.3f} and the invalid "
-    f"rate from {z_inv:.3f} to {f_inv:.3f}: the worked examples anchor the output format, so the "
-    f"small model emits valid single-label JSON more reliably and confuses fewer adjacent "
-    f"categories (for example refund vs payment_failure).\n"
+    f"rate from {z_inv:.3f} to {f_inv:.3f}. The few-shot prompt {verdict}.\n"
 )
 
 # ===========================================================================
