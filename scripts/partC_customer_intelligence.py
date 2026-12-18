@@ -64,10 +64,11 @@ R.append(
 )
 R.append(md_table(k_df, floatfmt="{:.4f}"))
 R.append(
-    f"\nWCSS falls steeply up to K=3 and then flattens (the elbow), and the Dunn index is "
-    f"highest at **K={chosen_k}**. Both the compactness elbow and the best separation agree, so "
-    f"K={chosen_k} is chosen -- which also matches the three latent behavioural segments built "
-    f"into the data.\n"
+    f"\nWCSS decreases monotonically, with the largest gains realised by K=3 and only gradual "
+    f"improvement afterwards (the elbow). The Dunn index is decisively highest at **K={chosen_k}** "
+    f"({k_df.loc[k_df['K']==chosen_k, 'Dunn_index'].iloc[0]:.3f} versus well under 0.05 at every "
+    f"other K), so compactness and separation agree on K={chosen_k} -- which also matches the three "
+    f"latent behavioural segments built into the data.\n"
 )
 
 # Task 2: profiles + PCA
@@ -158,12 +159,13 @@ rows = []
 for name, mask in [("z-score |z|>3", z_mask), ("IQR rule", iqr_mask), ("IsolationForest c=0.01", iso_mask)]:
     fl, tp, p, r, f = score_flags(mask)
     rows.append({"method": name, "flagged": fl, "true_positives": tp, "precision": p, "recall": r, "f1": f})
+methods_df = pd.DataFrame(rows)
 R.append("## 3. Anomaly detection (three methods)\n")
 R.append(
     "On the cleaned orders (train + test together, missing numeric values median-imputed), "
     "scored against the 120 injected anomalies in `anomaly_truth.csv`:\n"
 )
-R.append(md_table(pd.DataFrame(rows), floatfmt="{:.4f}"))
+R.append(md_table(methods_df, floatfmt="{:.4f}"))
 
 sens = []
 for c in [0.005, 0.01, 0.02]:
@@ -172,17 +174,24 @@ for c in [0.005, 0.01, 0.02]:
     sens.append({"contamination": c, "flagged": fl, "true_positives": tp, "precision": p, "recall": r, "f1": f})
 sens_df = pd.DataFrame(sens)
 value_skew = float(orders["order_value_inr"].skew())
+normal_max = float(orders.loc[~orders["order_id"].isin(truth), "order_value_inr"].max())
 R.append("## 4. Isolation-forest sensitivity and limits\n")
 R.append(md_table(sens_df, floatfmt="{:.4f}"))
 best_iso = sens_df.loc[sens_df["f1"].idxmax()]
+best_method = methods_df.loc[methods_df["f1"].idxmax()]
 R.append(
-    f"\nThe isolation forest at contamination {best_iso['contamination']} gives the best F1 "
-    f"({best_iso['f1']:.3f}) and I would deploy it: the injected anomalies are joint extremes of "
-    f"items and value, which a multivariate detector captures better than a single-column rule. "
-    f"A z-score rule fails when the column is strongly right-skewed, because a few huge values "
-    f"inflate the mean and standard deviation and mask the threshold (masking). `order_value_inr` "
-    f"here is highly right-skewed (skewness {value_skew:.2f}, from Part A), so that failure mode "
-    f"is present -- which is why the z-score's recall is the weakest of the three.\n"
+    f"\nJudged by its own table, the method with the highest F1 is **{best_method['method']}** "
+    f"(F1 {best_method['f1']:.3f}, precision {best_method['precision']:.3f}, recall "
+    f"{best_method['recall']:.3f}), so that is what I would deploy here. The injected baskets "
+    f"(INR 14,000-40,000) sit far beyond the largest normal order (about INR {normal_max:.0f}), "
+    f"so even though `order_value_inr` is strongly right-skewed (skewness {value_skew:.2f} on this "
+    f"combined set; Part A reported 10.58 on the training set), the handful of extremes do not "
+    f"pull the |z|>3 cut-off up far enough to hide them -- masking does **not** occur at this 1% "
+    f"contamination, which is why the z-score scores perfectly. The z-score rule would start to "
+    f"fail if contamination were much heavier or the anomalies sat closer to the normal bulk, "
+    f"because then the inflated mean and standard deviation would mask the threshold; the "
+    f"isolation forest (F1 {best_iso['f1']:.3f} at its best contamination) is the safer multivariate "
+    f"fallback for those conditions.\n"
 )
 
 # ===========================================================================

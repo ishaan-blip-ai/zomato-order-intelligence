@@ -118,7 +118,7 @@ Distance dominates, which matches the data-generating relationship: longer trips
 
 **Test 2 -- city and delivery time.** H0: all five cities share the same mean delivery time. H1: at least one differs. The normality check in Test 1 governs the choice, so the Kruskal-Wallis test is used: statistic=2.994, p=0.559. Decision at 0.05: **fail to reject H0** -- the cities do not differ in typical delivery time, so city adds little to the ETA model.
 
-**Test 3 -- payment mode and cancellation.** H0: `payment_mode` and `cancelled` are independent. H1: they are associated. Chi-square test of independence: chi2=182.225, dof=3, p=2.92e-39. Decision at 0.05: **reject H0**.
+**Test 3 -- payment mode and cancellation.** H0: `payment_mode` and `cancelled` are independent. H1: they are associated. Chi-square test of independence: chi2=182.225, dof=3, p=2.92e-39. Decision at 0.05: **reject H0** -- payment mode and cancellation are associated, so payment mode is a useful input to the cancellation-risk model and operations can watch cash-on-delivery orders more closely.
 
 
 Observed frequencies:

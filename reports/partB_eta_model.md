@@ -52,15 +52,33 @@ Lowest CV RMSE at **k = 15** (7.111 min).
 
 **Linear regression: three largest coefficients (by absolute value)**
 
-| feature | coefficient_min |
-| --- | --- |
-| cat__weather_heavy_rain | 13.928 |
-| num__distance_km | 11.133 |
-| cat__weather_rain | 5.861 |
+| feature | std_coefficient_min | interpretation |
+| --- | --- | --- |
+| cat__weather_heavy_rain | 13.928 | +13.93 min for weather_heavy_rain vs the 'clear' baseline |
+| num__distance_km | 11.133 | +4.11 min per unit of distance_km |
+| cat__weather_rain | 5.861 | +5.86 min for weather_rain vs the 'clear' baseline |
 
 Numeric features are standardised, so each numeric coefficient is the change in minutes for a one-standard-deviation increase; a one-hot coefficient is the difference in minutes from that variable's dropped baseline category (for example `weather` relative to `clear`). Distance is the dominant driver, as expected.
 
 ## 4. Regularisation (Ridge, Lasso, ElasticNet)
+
+**Cross-validated RMSE across the penalty grid**
+
+| alpha | ridge_cv_rmse | lasso_cv_rmse | enet_cv_rmse |
+| --- | --- | --- | --- |
+| 0.0010 | 4.7819 | 4.7886 | 4.7888 |
+| 0.0032 | 4.7819 | 4.7876 | 4.7882 |
+| 0.0100 | 4.7819 | 4.7856 | 4.7902 |
+| 0.0316 | 4.7819 | 4.7877 | 4.8210 |
+| 0.1000 | 4.7819 | 4.8460 | 5.0041 |
+| 0.3162 | 4.7819 | 5.2062 | 5.4326 |
+| 1.0000 | 4.7818 | 5.9901 | 6.4570 |
+| 3.1623 | 4.7819 | 8.3215 | 9.5406 |
+| 10.0000 | 4.7828 | 13.5043 | 13.6941 |
+| 31.6228 | 4.7923 | 14.5578 | 14.5578 |
+| 100.0000 | 4.8518 | 14.5578 | 14.5578 |
+| 316.2278 | 5.0523 | 14.5578 | 14.5578 |
+| 1000.0000 | 5.4526 | 14.5578 | 14.5578 |
 
 Penalty strengths are chosen by cross-validation over a 13-point logarithmic grid (1e-3 to 1e3). Chosen alphas: Ridge=1, Lasso=0.01, ElasticNet=0.003162 (l1_ratio=0.8).
 

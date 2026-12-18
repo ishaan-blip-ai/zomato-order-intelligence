@@ -1,24 +1,24 @@
 run_id,model,data_version,params_json,cv_rmse_mean,cv_rmse_std,val_rmse,test_rmse,test_mae,test_r2,notes
-linear,linear,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",4.7819,0.14,4.7773,,,,single-model candidate
-knn_k15,knn_k15,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",7.111,0.2316,7.0239,,,,single-model candidate
-ridge,ridge,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",4.7818,0.1402,4.777,,,,single-model candidate
-lasso,lasso,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",4.782,0.1407,4.7709,,,,single-model candidate
-elasticnet,elasticnet,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",4.7811,0.1412,4.7743,,,,single-model candidate
-random_forest,random_forest,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",5.2939,0.1376,5.2489,,,,single-model candidate
-xgboost,xgboost,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""candidate"": true}",5.0416,0.1318,5.0298,,,,single-model candidate
-grid_ridge_a0.001,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.001}",4.7819,0.14,4.7773,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a0.003162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.0031622776601683794}",4.7819,0.14,4.7773,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a0.01,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.01}",4.7819,0.14,4.7773,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a0.03162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.03162277660168379}",4.7819,0.14,4.7773,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a0.1,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.1}",4.7819,0.1401,4.7773,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a0.3162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.31622776601683794}",4.7819,0.1401,4.7772,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a1,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 1.0}",4.7818,0.1402,4.777,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a3.162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 3.1622776601683795}",4.7819,0.1405,4.7764,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a10,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 10.0}",4.7828,0.1415,4.7754,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a31.62,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 31.622776601683793}",4.7923,0.1444,4.7788,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a100,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 100.0}",4.8518,0.1517,4.8229,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a316.2,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 316.22776601683796}",5.0523,0.1613,4.9965,,,,exhaustive grid search (Ridge alpha)
-grid_ridge_a1000,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 1000.0}",5.4526,0.166,5.3597,,,,exhaustive grid search (Ridge alpha)
+linear,linear,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""drop_first"": true, ""estimator"": ""LinearRegression""}",4.7819,0.14,4.7773,,,,single-model candidate
+knn_k15,knn_k15,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""estimator"": ""KNeighborsRegressor"", ""n_neighbors"": 15}",7.111,0.2316,7.0239,,,,single-model candidate
+ridge,ridge,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 1.0, ""estimator"": ""RidgeCV""}",4.7818,0.1402,4.777,,,,single-model candidate
+lasso,lasso,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.01, ""estimator"": ""LassoCV""}",4.782,0.1407,4.7709,,,,single-model candidate
+elasticnet,elasticnet,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.0031622776601683794, ""estimator"": ""ElasticNetCV"", ""l1_ratio"": 0.8}",4.7811,0.1412,4.7743,,,,single-model candidate
+random_forest,random_forest,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""estimator"": ""RandomForestRegressor"", ""min_samples_leaf"": 5, ""n_estimators"": 300}",5.2939,0.1376,5.2489,,,,single-model candidate
+xgboost,xgboost,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""colsample_bytree"": 0.9, ""estimator"": ""XGBRegressor"", ""learning_rate"": 0.1, ""max_depth"": 6, ""n_estimators"": 87, ""subsample"": 0.9}",5.0416,0.1318,5.0298,,,,single-model candidate
+grid_ridge_a0.001,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.001}",4.7819,,4.7773,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a0.003162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.0031622776601683794}",4.7819,,4.7773,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a0.01,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.01}",4.7819,,4.7773,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a0.03162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.03162277660168379}",4.7819,,4.7773,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a0.1,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.1}",4.7819,,4.7773,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a0.3162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 0.31622776601683794}",4.7819,,4.7772,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a1,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 1.0}",4.7818,,4.777,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a3.162,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 3.1622776601683795}",4.7819,,4.7764,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a10,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 10.0}",4.7828,,4.7754,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a31.62,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 31.622776601683793}",4.7923,,4.7788,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a100,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 100.0}",4.8518,,4.8229,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a316.2,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 316.22776601683796}",5.0523,,4.9965,,,,exhaustive grid search (Ridge alpha)
+grid_ridge_a1000,ridge_grid,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""alpha"": 1000.0}",5.4526,,5.3597,,,,exhaustive grid search (Ridge alpha)
 rand_xgb_10,xgboost_random,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""colsample_bytree"": 0.8, ""learning_rate"": 0.05, ""max_depth"": 3, ""n_estimators"": 400, ""subsample"": 0.9}",4.9076,0.1398,4.9383,,,,"randomised search (XGBoost, 20 configs)"
 rand_xgb_17,xgboost_random,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""colsample_bytree"": 0.9, ""learning_rate"": 0.05, ""max_depth"": 3, ""n_estimators"": 200, ""subsample"": 0.7}",4.9081,0.1392,4.8953,,,,"randomised search (XGBoost, 20 configs)"
 rand_xgb_0,xgboost_random,074f6298b4c02ca670deee802549323b2545f3211f28fb55f6262017b5ce29de,"{""colsample_bytree"": 0.8, ""learning_rate"": 0.05, ""max_depth"": 4, ""n_estimators"": 200, ""subsample"": 0.9}",4.939,0.1343,4.963,,,,"randomised search (XGBoost, 20 configs)"

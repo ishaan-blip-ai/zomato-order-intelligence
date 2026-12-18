@@ -363,11 +363,15 @@ R.append(
 obs = pd.crosstab(train_imp["payment_mode"], train_imp["cancelled"])
 chi2, chi_p, dof, expected = stats.chi2_contingency(obs)
 dec3 = "reject H0" if chi_p < ALPHA else "fail to reject H0"
+biz3 = ("payment mode and cancellation are associated, so payment mode is a useful input to the "
+        "cancellation-risk model and operations can watch cash-on-delivery orders more closely"
+        if chi_p < ALPHA else
+        "payment mode shows no association with cancellation, so it adds little to the risk model")
 exp_df = pd.DataFrame(expected, index=obs.index, columns=["exp_not_cancelled", "exp_cancelled"]).reset_index()
 R.append(
     f"**Test 3 -- payment mode and cancellation.** H0: `payment_mode` and `cancelled` are "
     f"independent. H1: they are associated. Chi-square test of independence: "
-    f"chi2={chi2:.3f}, dof={dof}, p={chi_p:.3g}. Decision at 0.05: **{dec3}**.\n"
+    f"chi2={chi2:.3f}, dof={dof}, p={chi_p:.3g}. Decision at 0.05: **{dec3}** -- {biz3}.\n"
 )
 R.append("\nObserved frequencies:\n")
 R.append(md_table(obs.reset_index().rename(columns={0: "not_cancelled", 1: "cancelled"}), floatfmt="{:.0f}"))

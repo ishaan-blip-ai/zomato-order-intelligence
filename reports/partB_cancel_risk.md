@@ -10,6 +10,18 @@ Positive class = cancelled order. Training counts: 8942 not-cancelled / 626 canc
 
 A logistic regression that includes `refund_issued` and `delivery_time_min` reaches a test ROC-AUC of **0.9977** -- near perfect, because `refund_issued` is recorded *after* the order outcome (almost every cancellation triggers a refund) and `delivery_time_min` is unknown at order time. Both are removed; every model below uses the leak-free `build_features` set. Added to the leakage register: `refund_issued` (post-outcome) and `delivery_time_min` (unknown at order time). `prep_time_min` and `rider_load` are kept, with the same order-time availability reasoning as Stage 1.
 
+
+**Leakage register (Stage 2)**
+
+| excluded_column | reason |
+| --- | --- |
+| refund_issued | recorded after the order outcome; leaks the label |
+| delivery_time_min | the ETA, unknown at order placement time |
+| order_id / customer_id | identifiers with no order-time predictive signal |
+| cancelled | the Stage 2 target itself |
+
+`prep_time_min` and `rider_load` are **kept**: both are known at order time (expected restaurant prep time and current rider queue).
+
 ## 11. Logistic regression (default and class-weighted) at threshold 0.5
 
 **Default** confusion matrix [[TN=2228, FP=7], [FN=144, TP=13]]; precision 0.6500, recall 0.0828, F1 0.1469. The hand-computed precision/recall/F1 from the confusion cells match sklearn to within 1e-9. At the default 0.5 threshold the model barely flags the rare class (recall is very low), which is exactly why a cost-based threshold is needed.
@@ -114,11 +126,11 @@ The cost-optimal threshold saves INR 1987.88 per 1000 orders versus 0.5 by catch
 
 **Local explanations for three test orders** (additivity checked against the raw log-odds margin)
 
-- **highest risk** (order_id 101619): base -0.007 + SHAP sum +4.303 = margin 4.297 (matches model margin within 1e-4). Top drivers: num__rider_load (+3.381), cat__payment_mode_cod (+1.686), num__avg_prep_min (+0.312). An operations manager reads this as: the risk is driven mainly by num__rider_load.
+- **highest risk** (order_id 101619, predicted risk 98.7%): base -0.007 + SHAP sum +4.303 = margin 4.297 (matches the model margin within 1e-4). Top contributions: num__rider_load (+3.381), cat__payment_mode_cod (+1.686), num__avg_prep_min (+0.312). In plain terms, this order's risk is raised mainly because rider_load = 7.0 (distance 1.74 km, cod payment, value INR 1070).
 
-- **near median** (order_id 109512): base -0.007 + SHAP sum -2.324 = margin -2.331 (matches model margin within 1e-4). Top drivers: num__order_value_inr (-0.652), num__rider_load (-0.416), cat__payment_mode_cod (-0.330). An operations manager reads this as: the risk is driven mainly by num__order_value_inr.
+- **near median** (order_id 109512, predicted risk 8.9%): base -0.007 + SHAP sum -2.324 = margin -2.331 (matches the model margin within 1e-4). Top contributions: num__order_value_inr (-0.652), num__rider_load (-0.416), cat__payment_mode_cod (-0.330). In plain terms, this order's risk is lowered mainly because order_value_inr = 654.0 (distance 7.33 km, card payment, value INR 654).
 
-- **lowest risk** (order_id 102353): base -0.007 + SHAP sum -8.500 = margin -8.507 (matches model margin within 1e-4). Top drivers: num__order_value_inr (-3.347), num__avg_prep_min (-1.814), num__restaurant_freq (-0.674). An operations manager reads this as: the risk is driven mainly by num__order_value_inr.
+- **lowest risk** (order_id 102353, predicted risk 0.0%): base -0.007 + SHAP sum -8.500 = margin -8.507 (matches the model margin within 1e-4). Top contributions: num__order_value_inr (-3.347), num__avg_prep_min (-1.814), num__restaurant_freq (-0.674). In plain terms, this order's risk is lowered mainly because order_value_inr = 198.0 (distance 13.06 km, upi payment, value INR 198).
 
 ## 16. Saved artefact
 

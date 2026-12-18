@@ -13,7 +13,7 @@ The four behavioural columns of `customers.csv` are standardised, then K-Means (
 | 6 | 702.1487 | 0.0282 |
 | 7 | 667.2131 | 0.0282 |
 
-WCSS falls steeply up to K=3 and then flattens (the elbow), and the Dunn index is highest at **K=3**. Both the compactness elbow and the best separation agree, so K=3 is chosen -- which also matches the three latent behavioural segments built into the data.
+WCSS decreases monotonically, with the largest gains realised by K=3 and only gradual improvement afterwards (the elbow). The Dunn index is decisively highest at **K=3** (0.334 versus well under 0.05 at every other K), so compactness and separation agree on K=3 -- which also matches the three latent behavioural segments built into the data.
 
 ## 2. Segment profiles (K=3) and PCA
 
@@ -61,7 +61,7 @@ On the cleaned orders (train + test together, missing numeric values median-impu
 | 0.0100 | 120 | 117 | 0.9750 | 0.9750 | 0.9750 |
 | 0.0200 | 240 | 120 | 0.5000 | 1.0000 | 0.6667 |
 
-The isolation forest at contamination 0.01 gives the best F1 (0.975) and I would deploy it: the injected anomalies are joint extremes of items and value, which a multivariate detector captures better than a single-column rule. A z-score rule fails when the column is strongly right-skewed, because a few huge values inflate the mean and standard deviation and mask the threshold (masking). `order_value_inr` here is highly right-skewed (skewness 10.46, from Part A), so that failure mode is present -- which is why the z-score's recall is the weakest of the three.
+Judged by its own table, the method with the highest F1 is **z-score |z|>3** (F1 1.000, precision 1.000, recall 1.000), so that is what I would deploy here. The injected baskets (INR 14,000-40,000) sit far beyond the largest normal order (about INR 2738), so even though `order_value_inr` is strongly right-skewed (skewness 10.46 on this combined set; Part A reported 10.58 on the training set), the handful of extremes do not pull the |z|>3 cut-off up far enough to hide them -- masking does **not** occur at this 1% contamination, which is why the z-score scores perfectly. The z-score rule would start to fail if contamination were much heavier or the anomalies sat closer to the normal bulk, because then the inflated mean and standard deviation would mask the threshold; the isolation forest (F1 0.975 at its best contamination) is the safer multivariate fallback for those conditions.
 
 ## 5. Item-based collaborative filtering
 

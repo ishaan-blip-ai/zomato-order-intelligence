@@ -147,8 +147,26 @@ lin_pipe = make_pipeline(LinearRegression(), fc, drop_first=True)
 lin_pipe.fit(train, y_train)
 feat_names = lin_pipe.named_steps["preprocess"].get_feature_names_out()
 coefs = lin_pipe.named_steps["model"].coef_
+_pp = lin_pipe.named_steps["preprocess"]
+_scale = dict(zip(NUMERIC_FEATURES, _pp.named_transformers_["num"].named_steps["scale"].scale_))
+_ohe = _pp.named_transformers_["cat"].named_steps["ohe"]
+_baseline = {f: _ohe.categories_[j][0] for j, f in enumerate(CATEGORICAL_FEATURES)}
+
+
+def interpret(name, coef):
+    if name.startswith("num__"):
+        raw = name[5:]
+        return f"{coef / _scale[raw]:+.2f} min per unit of {raw}"
+    rem = name[5:]
+    for f in CATEGORICAL_FEATURES:
+        if rem.startswith(f + "_"):
+            return f"{coef:+.2f} min for {rem} vs the '{_baseline[f]}' baseline"
+    return f"{coef:+.2f} min"
+
+
 order = np.argsort(np.abs(coefs))[::-1][:3]
-coef_rows = [{"feature": feat_names[i], "coefficient_min": float(coefs[i])} for i in order]
+coef_rows = [{"feature": feat_names[i], "std_coefficient_min": float(coefs[i]),
+              "interpretation": interpret(feat_names[i], float(coefs[i]))} for i in order]
 R.append("\n**Linear regression: three largest coefficients (by absolute value)**\n")
 R.append(md_table(pd.DataFrame(coef_rows), floatfmt="{:.3f}"))
 R.append(
@@ -168,7 +186,31 @@ enet = make_pipeline(ElasticNetCV(alphas=alphas, l1_ratio=[0.2, 0.5, 0.8], max_i
 lasso_coef = lasso.named_steps["model"].coef_
 lasso_names = lasso.named_steps["preprocess"].get_feature_names_out()
 zeroed = [lasso_names[i] for i in np.where(np.abs(lasso_coef) < 1e-10)[0]]
+
+# Regularisation grid: CV-RMSE per alpha for each regulariser.
+from sklearn.linear_model import Ridge
+ridge_rmse = {}
+for a in alphas:
+    m_, _s = cv_rmse(make_pipeline(Ridge(alpha=a), fc, drop_first=True))
+    ridge_rmse[a] = m_
+_lm = lasso.named_steps["model"]
+lasso_rmse = {float(a): float(r) for a, r in zip(_lm.alphas_, np.sqrt(_lm.mse_path_.mean(axis=1)))}
+_em = enet.named_steps["model"]
+_l1_idx = list([0.2, 0.5, 0.8]).index(_em.l1_ratio_)
+enet_rmse = {float(a): float(r) for a, r in zip(_em.alphas_, np.sqrt(_em.mse_path_[_l1_idx].mean(axis=1)))}
+
+
+def _nearest(d, a):
+    return d[min(d, key=lambda k: abs(k - a))]
+
+
+reg_rows = [{"alpha": float(a), "ridge_cv_rmse": ridge_rmse[a],
+             "lasso_cv_rmse": _nearest(lasso_rmse, a), "enet_cv_rmse": _nearest(enet_rmse, a)}
+            for a in sorted(alphas)]
 R.append("## 4. Regularisation (Ridge, Lasso, ElasticNet)\n")
+R.append("**Cross-validated RMSE across the penalty grid**\n")
+R.append(md_table(pd.DataFrame(reg_rows), floatfmt="{:.4f}"))
+R.append("")
 R.append(
     f"Penalty strengths are chosen by cross-validation over a 13-point logarithmic grid "
     f"(1e-3 to 1e3). Chosen alphas: Ridge={ridge.named_steps['model'].alpha_:.4g}, "
@@ -243,20 +285,29 @@ candidates = {
     "random_forest": make_pipeline(RandomForestRegressor(n_estimators=300, min_samples_leaf=5, random_state=SEED, n_jobs=-1), fc, drop_first=False),
     "xgboost": make_pipeline(XGBRegressor(n_estimators=best_it, learning_rate=0.1, max_depth=6, subsample=0.9, colsample_bytree=0.9, random_state=SEED, n_jobs=-1), fc, drop_first=False),
 }
+cand_params = {
+    "linear": {"estimator": "LinearRegression", "drop_first": True},
+    f"knn_k{best_k}": {"estimator": "KNeighborsRegressor", "n_neighbors": best_k},
+    "ridge": {"estimator": "RidgeCV", "alpha": float(ridge.named_steps["model"].alpha_)},
+    "lasso": {"estimator": "LassoCV", "alpha": float(lasso.named_steps["model"].alpha_)},
+    "elasticnet": {"estimator": "ElasticNetCV", "alpha": float(enet.named_steps["model"].alpha_), "l1_ratio": float(enet.named_steps["model"].l1_ratio_)},
+    "random_forest": {"estimator": "RandomForestRegressor", "n_estimators": 300, "min_samples_leaf": 5},
+    "xgboost": {"estimator": "XGBRegressor", "n_estimators": int(best_it), "max_depth": 6, "learning_rate": 0.1, "subsample": 0.9, "colsample_bytree": 0.9},
+}
 cand_scores = {}
 for name, pipe in candidates.items():
     m, s = cv_rmse(pipe)
     vr = val_rmse(pipe)
     cand_scores[name] = m
-    log_run(name, name, {"candidate": True}, m, s, vr, "single-model candidate")
+    log_run(name, name, cand_params[name], m, s, vr, "single-model candidate")
 
-# Exhaustive grid search over Ridge alpha (one family), every alpha logged.
+# Exhaustive grid search over Ridge alpha (one family); reuse the grid CV-RMSE.
+from sklearn.linear_model import Ridge
 for a in alphas:
-    from sklearn.linear_model import Ridge
     pipe = make_pipeline(Ridge(alpha=a), fc, drop_first=True)
-    m, s = cv_rmse(pipe)
     vr = val_rmse(pipe)
-    log_run(f"grid_ridge_a{a:.4g}", "ridge_grid", {"alpha": float(a)}, m, s, vr, "exhaustive grid search (Ridge alpha)")
+    log_run(f"grid_ridge_a{a:.4g}", "ridge_grid", {"alpha": float(a)}, ridge_rmse[a], None, vr,
+            "exhaustive grid search (Ridge alpha)")
 
 # Randomised search over XGBoost (>=20 configs), then log a few sampled configs.
 param_dist = {

@@ -86,6 +86,16 @@ R.append(
     f"(post-outcome) and `delivery_time_min` (unknown at order time). `prep_time_min` and "
     f"`rider_load` are kept, with the same order-time availability reasoning as Stage 1.\n"
 )
+_lk = pd.DataFrame([
+    {"excluded_column": "refund_issued", "reason": "recorded after the order outcome; leaks the label"},
+    {"excluded_column": "delivery_time_min", "reason": "the ETA, unknown at order placement time"},
+    {"excluded_column": "order_id / customer_id", "reason": "identifiers with no order-time predictive signal"},
+    {"excluded_column": "cancelled", "reason": "the Stage 2 target itself"},
+])
+R.append("\n**Leakage register (Stage 2)**\n")
+R.append(md_table(_lk))
+R.append("\n`prep_time_min` and `rider_load` are **kept**: both are known at order time (expected "
+         "restaurant prep time and current rider queue).\n")
 
 # ---------------------------------------------------------------------------
 # Task 11: logistic regression, default and class-weighted
@@ -233,6 +243,9 @@ for t in thresholds:
 costs = np.array(costs)
 best_t = float(thresholds[int(costs.argmin())])
 best_cost_tr = float(costs.min())
+# Persist the OOF cost sweep so Part E can derive oversight bands from it.
+pd.DataFrame({"threshold": thresholds, "cost_inr_per_1000": costs}).to_csv(
+    "experiments/cancel_cost_sweep.csv", index=False)
 
 chosen_pipe.fit(train, y)
 proba_test = chosen_pipe.predict_proba(test)[:, 1]
@@ -283,18 +296,39 @@ margins = xgb_shap.predict(Xte_tree, output_margin=True)
 order_idx = {"highest risk": int(np.argmax(margins)),
              "near median": int(np.argsort(margins)[len(margins)//2]),
              "lowest risk": int(np.argmin(margins))}
+RAW_COLS = ["city", "weather", "payment_mode", "distance_km", "order_value_inr",
+            "rider_load", "prep_time_min", "items", "promo_used"]
+
+
+def raw_phrase(name, row):
+    if name.startswith("num__"):
+        c = name[5:]
+        return f"{c} = {row[c]}" if c in row else c
+    rem = name[5:]
+    for f in ["city", "weather", "payment_mode", "cuisine", "distance_band"]:
+        if rem.startswith(f + "_"):
+            return f"{f} = {row[f]}" if f in row else rem
+    return name
+
+
 R.append("\n**Local explanations for three test orders** (additivity checked against the raw log-odds margin)\n")
 for label, idx in order_idx.items():
+    row = test.iloc[idx]
     contrib = pd.Series(sv[idx], index=tree_names)
     top3 = contrib.reindex(contrib.abs().sort_values(ascending=False).index).head(3)
     recon = base_value + sv[idx].sum()
     assert abs(recon - margins[idx]) < 1e-4, f"SHAP additivity failed for {label}"
     parts = ", ".join(f"{f} ({v:+.3f})" for f, v in top3.items())
+    driver, dval = top3.index[0], top3.iloc[0]
+    direction = "raised" if dval > 0 else "lowered"
+    prob = 1 / (1 + np.exp(-margins[idx]))
     R.append(
-        f"- **{label}** (order_id {int(test.iloc[idx]['order_id'])}): base {base_value:.3f} + "
-        f"SHAP sum {sv[idx].sum():+.3f} = margin {recon:.3f} (matches model margin within 1e-4). "
-        f"Top drivers: {parts}. An operations manager reads this as: the risk is driven mainly by "
-        f"{top3.index[0]}.\n"
+        f"- **{label}** (order_id {int(row['order_id'])}, predicted risk {prob:.1%}): base "
+        f"{base_value:.3f} + SHAP sum {sv[idx].sum():+.3f} = margin {recon:.3f} (matches the "
+        f"model margin within 1e-4). Top contributions: {parts}. In plain terms, this order's "
+        f"risk is {direction} mainly because {raw_phrase(driver, row)} "
+        f"(distance {row['distance_km']} km, {row['payment_mode']} payment, value INR "
+        f"{row['order_value_inr']:.0f}).\n"
     )
 
 # ---------------------------------------------------------------------------
