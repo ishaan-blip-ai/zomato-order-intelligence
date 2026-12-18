@@ -1,0 +1,7 @@
+{
+  "threshold": 0.1,
+  "model": "a_logreg_default",
+  "train_cost_inr_per_1000": 5664.19,
+  "fn_cost": 120,
+  "fp_cost": 15
+}
