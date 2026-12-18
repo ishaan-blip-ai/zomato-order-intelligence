@@ -1,0 +1,13 @@
+# Keep the build context small. NOTE: data/ and models/ are intentionally NOT
+# excluded -- build_features reads data/restaurants.csv and the API loads models/.
+.git/
+.venv/
+venv/
+__pycache__/
+*.pyc
+chroma_store/
+logs/
+reports/
+experiments/
+.pytest_cache/
+.cache/
