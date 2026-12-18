@@ -145,12 +145,15 @@ R.append(md_table(drift_test, floatfmt="{:.4f}"))
 R.append("\n**(b) vs a shifted set (distance_km + 4; heavy_rain forced to 25%):**\n")
 R.append(md_table(drift_shift, floatfmt="{:.4f}"))
 dk = drift_shift.loc[drift_shift.feature == "distance_km", "psi"].iloc[0]
+sig_shift = drift_shift.loc[drift_shift.psi > 0.2, "feature"].tolist()
+sig_unshift = drift_test.loc[drift_test.psi > 0.2, "feature"].tolist()
 R.append(
-    f"\nThe shifted set shows significant drift for `distance_km` (PSI {dk:.3f} > 0.2) and for "
-    f"`weather`, while the unshifted comparison has no feature above 0.2. Retraining rule: if any "
-    f"model-feature PSI exceeds 0.2 for two consecutive monitoring windows, or a KS test rejects "
-    f"at 0.01 with PSI in the monitor band, trigger a retraining and a fairness re-check before "
-    f"the new model is promoted.\n"
+    f"\nThe shifted set shows significant drift (PSI > 0.2) for: {', '.join(f'`{s}`' for s in sig_shift)} "
+    f"(`distance_km` PSI {dk:.3f}), while the unshifted comparison has "
+    f"{'no feature above 0.2' if not sig_unshift else 'drift in ' + ', '.join(sig_unshift)}. "
+    f"Retraining rule: if any model-feature PSI exceeds 0.2 for two consecutive monitoring windows, "
+    f"or a KS test rejects at 0.01 with PSI in the monitor band, trigger a retraining and a "
+    f"fairness re-check before the new model is promoted.\n"
 )
 
 # ===========================================================================
@@ -188,24 +191,44 @@ R.append(
 # Privacy classification
 # ===========================================================================
 privacy = [
-    ("orders.csv", "order_id", "direct identifier", "pseudonymise in logs"),
+    ("orders.csv", "order_id", "direct identifier", "pseudonymise; never in logs"),
     ("orders.csv", "customer_id", "direct identifier", "do not store in logs"),
     ("orders.csv", "restaurant_id", "quasi-identifier", "retain (business key)"),
-    ("orders.csv", "order_ts/city/items/order_value_inr/distance_km/prep_time_min/rider_load/weather/payment_mode/promo_used", "quasi-identifier / non-identifying", "retain aggregated"),
-    ("orders.csv", "delivery_time_min/cancelled/refund_issued", "non-identifying (outcome)", "retain"),
+    ("orders.csv", "order_ts", "quasi-identifier", "retain; coarsen if externalised"),
+    ("orders.csv", "city", "quasi-identifier", "retain aggregated"),
+    ("orders.csv", "items", "non-identifying", "retain"),
+    ("orders.csv", "order_value_inr", "quasi-identifier", "retain aggregated"),
+    ("orders.csv", "distance_km", "quasi-identifier", "retain aggregated"),
+    ("orders.csv", "prep_time_min", "non-identifying", "retain"),
+    ("orders.csv", "rider_load", "non-identifying", "retain"),
+    ("orders.csv", "weather", "non-identifying", "retain"),
+    ("orders.csv", "payment_mode", "quasi-identifier", "retain aggregated"),
+    ("orders.csv", "promo_used", "non-identifying", "retain"),
+    ("orders.csv", "delivery_time_min", "non-identifying (outcome)", "retain"),
+    ("orders.csv", "cancelled", "non-identifying (label)", "retain"),
+    ("orders.csv", "refund_issued", "non-identifying (outcome)", "retain; excluded from features"),
     ("restaurants.csv", "restaurant_id", "quasi-identifier", "retain"),
-    ("restaurants.csv", "cuisine/rating/avg_prep_min/price_tier", "non-identifying", "retain"),
+    ("restaurants.csv", "cuisine", "non-identifying", "retain"),
+    ("restaurants.csv", "rating", "non-identifying", "retain"),
+    ("restaurants.csv", "avg_prep_min", "non-identifying", "retain"),
+    ("restaurants.csv", "price_tier", "non-identifying", "retain"),
     ("customers.csv", "customer_id", "direct identifier", "do not store in logs"),
     ("customers.csv", "city", "quasi-identifier", "retain aggregated"),
-    ("customers.csv", "monthly_orders/avg_order_value_inr/promo_share/late_night_share", "quasi-identifying behaviour", "retain aggregated"),
+    ("customers.csv", "monthly_orders", "quasi-identifying behaviour", "retain aggregated"),
+    ("customers.csv", "avg_order_value_inr", "quasi-identifying behaviour", "retain aggregated"),
+    ("customers.csv", "promo_share", "quasi-identifying behaviour", "retain aggregated"),
+    ("customers.csv", "late_night_share", "quasi-identifying behaviour", "retain aggregated"),
     ("interactions.csv", "user_id", "direct identifier (panel)", "pseudonymise"),
-    ("interactions.csv", "restaurant_id/rating", "non-identifying", "retain"),
+    ("interactions.csv", "restaurant_id", "non-identifying", "retain"),
+    ("interactions.csv", "rating", "non-identifying", "retain"),
     ("tickets.csv", "ticket_id", "direct identifier", "pseudonymise"),
     ("tickets.csv", "text", "quasi-identifier (free text may contain PII)", "scrub before storage"),
     ("tickets.csv", "category", "non-identifying", "retain"),
-    ("anomaly_truth.csv", "order_id", "direct identifier", "internal only"),
-    ("help_center.json", "doc_id/text", "non-identifying (public policy)", "retain"),
-    ("golden_set.json", "question/expected_doc_id", "non-identifying (test data)", "retain"),
+    ("anomaly_truth.csv", "order_id", "direct identifier", "internal use only"),
+    ("help_center.json", "doc_id", "non-identifying (public policy)", "retain"),
+    ("help_center.json", "text", "non-identifying (public policy)", "retain"),
+    ("golden_set.json", "question", "non-identifying (test data)", "retain"),
+    ("golden_set.json", "expected_doc_id", "non-identifying (test data)", "retain"),
 ]
 R.append("### (ii) Privacy classification of every data column/key\n")
 R.append(md_table(pd.DataFrame(privacy, columns=["file", "column_or_key", "classification", "decision"])))
@@ -220,20 +243,30 @@ R.append(
 # ===========================================================================
 # Human oversight bands (from the cost sweep / chosen threshold)
 # ===========================================================================
-t_low, t_high = thr, 0.50
-bands = [
-    ("no action", f"risk < {t_low}", float((proba < t_low).mean())),
-    ("proactive confirmation message", f"{t_low} <= risk < {t_high}", float(((proba >= t_low) & (proba < t_high)).mean())),
-    ("human support call", f"risk >= {t_high}", float((proba >= t_high).mean())),
+sweep = pd.read_csv("experiments/cancel_cost_sweep.csv")
+t_low = float(sweep.loc[sweep["cost_inr_per_1000"].idxmin(), "threshold"])  # cost-optimal, == thr
+flagged_risk = proba[proba >= t_low]
+t_high = float(np.quantile(flagged_risk, 0.90)) if len(flagged_risk) else 0.5
+s_no = float((proba < t_low).mean())
+s_pro = float(((proba >= t_low) & (proba < t_high)).mean())
+s_hum = float((proba >= t_high).mean())
+over_rows = [
+    {"band": "no action", "rule": f"risk < {t_low:.2f}", "orders_per_1000": round(s_no * 1000),
+     "cost_inr_per_1000": 0},
+    {"band": "proactive confirmation message", "rule": f"{t_low:.2f} <= risk < {t_high:.2f}",
+     "orders_per_1000": round(s_pro * 1000), "cost_inr_per_1000": round(s_pro * 1000 * 15)},
+    {"band": "human support call", "rule": f"risk >= {t_high:.2f}",
+     "orders_per_1000": round(s_hum * 1000), "cost_inr_per_1000": f"{round(s_hum*1000)} staffed calls (higher unit cost)"},
 ]
-over_rows = [{"band": b, "rule": rule, "orders_per_1000": round(share * 1000),
-              "cost_implication": imp}
-             for (b, rule, share), imp in zip(bands, ["no cost", "INR 15 confirmation call each", "staffed support call (higher cost)"])]
 R.append("### (iii) Human-oversight policy (bands from the Stage 2 cost sweep)\n")
 R.append(md_table(pd.DataFrame(over_rows)))
 R.append(
-    f"\nThe lower cut is the cost-optimal threshold ({t_low}); the upper cut ({t_high}) escalates "
-    f"the riskiest orders to a human. Volumes are per 1000 test orders.\n"
+    f"\nThe lower cut ({t_low:.2f}) is the cost-minimising threshold read directly from "
+    f"`experiments/cancel_cost_sweep.csv`; the upper cut ({t_high:.2f}) is the 90th percentile of "
+    f"predicted risk among flagged orders, so only the clearest ~10% of flagged cases escalate to "
+    f"a human. Each proactive confirmation costs INR 15 (the Stage 2 false-positive cost); human "
+    f"calls are staffed and cost more per order, so the band is kept small. Volumes are per 1000 "
+    f"test orders.\n"
 )
 
 with open("reports/partE_serving_and_responsible_ai.md", "w", encoding="utf-8") as f:
@@ -250,6 +283,16 @@ eta_rmse = float(final["test_rmse"])
 baseline_rmse = root_mean_squared_error(test["delivery_time_min"], np.full(len(test), train["delivery_time_min"].mean()))
 pr_auc = average_precision_score(test["cancelled"], proba)
 
+# By-segment metrics to embed in the model cards.
+eta_pipe = joblib.load("models/eta_pipeline.joblib")
+eta_pred = eta_pipe.predict(test)
+eta_city_rows = [{"city": c,
+                  "rmse_min": root_mean_squared_error(test.loc[test.city == c, "delivery_time_min"],
+                                                      eta_pred[(test.city == c).to_numpy()])}
+                 for c in sorted(test["city"].unique())]
+eta_city_tbl = md_table(pd.DataFrame(eta_city_rows), floatfmt="{:.3f}")
+fair_tbl = md_table(fair_df[["city", "selection_rate", "tpr", "fpr", "precision"]], floatfmt="{:.4f}")
+
 with open("docs/model_card_eta.md", "w", encoding="utf-8") as f:
     f.write(f"""# Model Card -- Delivery-Time (ETA) Regressor
 
@@ -263,8 +306,12 @@ columns are used.
 
 **Metrics.** Test RMSE {eta_rmse:.2f} min vs a mean-predictor baseline
 {baseline_rmse:.2f} min (a {100*(1-eta_rmse/baseline_rmse):.1f}% reduction, meeting the
-30% target). By segment, error grows with distance and is largest on long trips and
-on the small missing-distance group (see reports/partB_eta_model.md).
+30% target). RMSE by city:
+
+{eta_city_tbl}
+
+Error also grows with distance and is largest on long trips and on the small
+missing-distance group (full by-distance table in reports/partB_eta_model.md).
 
 **Limitations.** Trained on synthetic data for one 4-month window; assumes prep time
 and rider load are known at order time; least reliable on long-distance orders.
@@ -285,8 +332,9 @@ proactively confirm them. A decision-support signal, not an automated cancellati
 
 **Metrics.** Test precision-recall AUC {pr_auc:.3f} (no-skill = positive rate
 {float(test['cancelled'].mean()):.3f}); operated at the cost-optimal threshold {thr}
-(costs: missed cancellation INR 120, false flag INR 15). By-city fairness in
-reports/partE_serving_and_responsible_ai.md.
+(costs: missed cancellation INR 120, false flag INR 15). By city at that threshold:
+
+{fair_tbl}
 
 **Limitations.** Weak, largely linear signal; few positives per city make per-segment
 metrics noisy; threshold reflects the stated cost ratio and must be re-tuned if costs

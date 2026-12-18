@@ -10,8 +10,18 @@ columns are used.
 
 **Metrics.** Test RMSE 4.91 min vs a mean-predictor baseline
 14.75 min (a 66.7% reduction, meeting the
-30% target). By segment, error grows with distance and is largest on long trips and
-on the small missing-distance group (see reports/partB_eta_model.md).
+30% target). RMSE by city:
+
+| city | rmse_min |
+| --- | --- |
+| Bengaluru | 4.694 |
+| Delhi | 4.666 |
+| Hyderabad | 4.923 |
+| Mumbai | 4.812 |
+| Pune | 5.452 |
+
+Error also grows with distance and is largest on long trips and on the small
+missing-distance group (full by-distance table in reports/partB_eta_model.md).
 
 **Limitations.** Trained on synthetic data for one 4-month window; assumes prep time
 and rider load are known at order time; least reliable on long-distance orders.

@@ -10,7 +10,7 @@ Three gates (data-quality, model, output) each return pass/fail with reasons and
 
 ## 3. Structured logging and monitoring
 
-Each prediction writes one JSON line to `logs/predictions.jsonl` (gitignored) with timestamp, model version, endpoint, prediction, a confidence value and latency, and never the raw body or personal data. Over 200 simulated requests: counter {'total_predictions': 200, 'total_errors': 0}, flagged-gauge (last 100 cancel predictions) 0.360, latency **P50 19.26 ms, P95 26.50 ms, P99 30.54 ms**. The P99 matters more than the average because it captures the slow tail that users actually feel; a good mean can still hide unacceptable worst-case latency.
+Each prediction writes one JSON line to `logs/predictions.jsonl` (gitignored) with timestamp, model version, endpoint, prediction, a confidence value and latency, and never the raw body or personal data. Over 200 simulated requests: counter {'total_predictions': 200, 'total_errors': 0}, flagged-gauge (last 100 cancel predictions) 0.360, latency **P50 20.13 ms, P95 22.83 ms, P99 23.76 ms**. The P99 matters more than the average because it captures the slow tail that users actually feel; a good mean can still hide unacceptable worst-case latency.
 
 ## 4. Drift detection
 
@@ -38,7 +38,7 @@ Reference = `data/train.csv`. **(a) vs the unshifted test set:**
 | promo_used | 0.0080 | 0.9996 | 0.0000 | 1 | no drift | model feature |
 | weather | nan | nan | 0.2326 | 4 | significant drift | categorical (4 categories) |
 
-The shifted set shows significant drift for `distance_km` (PSI 4.895 > 0.2) and for `weather`, while the unshifted comparison has no feature above 0.2. Retraining rule: if any model-feature PSI exceeds 0.2 for two consecutive monitoring windows, or a KS test rejects at 0.01 with PSI in the monitor band, trigger a retraining and a fairness re-check before the new model is promoted.
+The shifted set shows significant drift (PSI > 0.2) for: `distance_km`, `weather` (`distance_km` PSI 4.895), while the unshifted comparison has no feature above 0.2. Retraining rule: if any model-feature PSI exceeds 0.2 for two consecutive monitoring windows, or a KS test rejects at 0.01 with PSI in the monitor band, trigger a retraining and a fairness re-check before the new model is promoted.
 
 ## 5. Responsible AI
 ### (i) Fairness by city (at the cost-optimal threshold)
@@ -57,34 +57,54 @@ Demographic-parity difference 0.0679; equal-opportunity (TPR) difference 0.1531;
 
 | file | column_or_key | classification | decision |
 | --- | --- | --- | --- |
-| orders.csv | order_id | direct identifier | pseudonymise in logs |
+| orders.csv | order_id | direct identifier | pseudonymise; never in logs |
 | orders.csv | customer_id | direct identifier | do not store in logs |
 | orders.csv | restaurant_id | quasi-identifier | retain (business key) |
-| orders.csv | order_ts/city/items/order_value_inr/distance_km/prep_time_min/rider_load/weather/payment_mode/promo_used | quasi-identifier / non-identifying | retain aggregated |
-| orders.csv | delivery_time_min/cancelled/refund_issued | non-identifying (outcome) | retain |
+| orders.csv | order_ts | quasi-identifier | retain; coarsen if externalised |
+| orders.csv | city | quasi-identifier | retain aggregated |
+| orders.csv | items | non-identifying | retain |
+| orders.csv | order_value_inr | quasi-identifier | retain aggregated |
+| orders.csv | distance_km | quasi-identifier | retain aggregated |
+| orders.csv | prep_time_min | non-identifying | retain |
+| orders.csv | rider_load | non-identifying | retain |
+| orders.csv | weather | non-identifying | retain |
+| orders.csv | payment_mode | quasi-identifier | retain aggregated |
+| orders.csv | promo_used | non-identifying | retain |
+| orders.csv | delivery_time_min | non-identifying (outcome) | retain |
+| orders.csv | cancelled | non-identifying (label) | retain |
+| orders.csv | refund_issued | non-identifying (outcome) | retain; excluded from features |
 | restaurants.csv | restaurant_id | quasi-identifier | retain |
-| restaurants.csv | cuisine/rating/avg_prep_min/price_tier | non-identifying | retain |
+| restaurants.csv | cuisine | non-identifying | retain |
+| restaurants.csv | rating | non-identifying | retain |
+| restaurants.csv | avg_prep_min | non-identifying | retain |
+| restaurants.csv | price_tier | non-identifying | retain |
 | customers.csv | customer_id | direct identifier | do not store in logs |
 | customers.csv | city | quasi-identifier | retain aggregated |
-| customers.csv | monthly_orders/avg_order_value_inr/promo_share/late_night_share | quasi-identifying behaviour | retain aggregated |
+| customers.csv | monthly_orders | quasi-identifying behaviour | retain aggregated |
+| customers.csv | avg_order_value_inr | quasi-identifying behaviour | retain aggregated |
+| customers.csv | promo_share | quasi-identifying behaviour | retain aggregated |
+| customers.csv | late_night_share | quasi-identifying behaviour | retain aggregated |
 | interactions.csv | user_id | direct identifier (panel) | pseudonymise |
-| interactions.csv | restaurant_id/rating | non-identifying | retain |
+| interactions.csv | restaurant_id | non-identifying | retain |
+| interactions.csv | rating | non-identifying | retain |
 | tickets.csv | ticket_id | direct identifier | pseudonymise |
 | tickets.csv | text | quasi-identifier (free text may contain PII) | scrub before storage |
 | tickets.csv | category | non-identifying | retain |
-| anomaly_truth.csv | order_id | direct identifier | internal only |
-| help_center.json | doc_id/text | non-identifying (public policy) | retain |
-| golden_set.json | question/expected_doc_id | non-identifying (test data) | retain |
+| anomaly_truth.csv | order_id | direct identifier | internal use only |
+| help_center.json | doc_id | non-identifying (public policy) | retain |
+| help_center.json | text | non-identifying (public policy) | retain |
+| golden_set.json | question | non-identifying (test data) | retain |
+| golden_set.json | expected_doc_id | non-identifying (test data) | retain |
 
 Pseudonymisation replaces an identifier with a reversible token (re-linkable with a key held separately); anonymisation irreversibly removes the link so re-identification is not possible. Prediction logs store **no** identifiers at all here -- only the prediction, a confidence and latency -- which is stronger than pseudonymisation for an operational log that does not need to be re-linked to a customer.
 
 ### (iii) Human-oversight policy (bands from the Stage 2 cost sweep)
 
-| band | rule | orders_per_1000 | cost_implication |
+| band | rule | orders_per_1000 | cost_inr_per_1000 |
 | --- | --- | --- | --- |
-| no action | risk < 0.1 | 819 | no cost |
-| proactive confirmation message | 0.1 <= risk < 0.5 | 172 | INR 15 confirmation call each |
-| human support call | risk >= 0.5 | 8 | staffed support call (higher cost) |
+| no action | risk < 0.10 | 819 | 0 |
+| proactive confirmation message | 0.10 <= risk < 0.39 | 162 | 2433 |
+| human support call | risk >= 0.39 | 18 | 18 staffed calls (higher unit cost) |
 
-The lower cut is the cost-optimal threshold (0.1); the upper cut (0.5) escalates the riskiest orders to a human. Volumes are per 1000 test orders.
+The lower cut (0.10) is the cost-minimising threshold read directly from `experiments/cancel_cost_sweep.csv`; the upper cut (0.39) is the 90th percentile of predicted risk among flagged orders, so only the clearest ~10% of flagged cases escalate to a human. Each proactive confirmation costs INR 15 (the Stage 2 false-positive cost); human calls are staffed and cost more per order, so the band is kept small. Volumes are per 1000 test orders.
 
