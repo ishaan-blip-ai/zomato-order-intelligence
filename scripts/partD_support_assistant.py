@@ -177,6 +177,12 @@ for name in retrievers:
     metric_rows.append({"retriever": name, "hit_rate_at_3": hit3, "mrr": mrr})
 R.append("\n**Hit Rate@3 and Mean Reciprocal Rank per retriever**\n")
 R.append(md_table(pd.DataFrame(metric_rows), floatfmt="{:.4f}"))
+best_ret = max(metric_rows, key=lambda r: (r["mrr"], r["hit_rate_at_3"]))["retriever"]
+R.append(
+    f"\nThe best retriever by MRR is **{best_ret}** (also tied for the best Hit Rate@3). "
+    f"`app.assistant.answer()` uses the cross-encoder **rerank** retriever for grounded answers, "
+    f"and the component-wise table below reports hit@3 from that same retriever.\n"
+)
 # failure analyses: questions where dense ranks the expected doc outside top 3;
 # if fewer than two, fall back to the two worst-ranked questions.
 worst_first = sorted(range(len(golden)), key=lambda i: (ranks["dense"][i] or 99), reverse=True)
@@ -395,8 +401,18 @@ elif stub_used == 0:
 else:
     judge_note = f"local LLM, with the overlap stub as a fallback on {stub_used} of 16 items where JSON parsing failed"
 R.append(f"The judge rubric scores five dimensions 1-5. Judge path: {judge_note}.\n")
+std_scores = {d: float(np.std([s[d] for s in judge_scores])) for d in DIMS}
 R.append("\n**Mean judge score per dimension**\n")
-R.append(md_table(pd.DataFrame([{"dimension": d, "mean_score": mean_scores[d]} for d in DIMS]), floatfmt="{:.3f}"))
+R.append(md_table(pd.DataFrame([{"dimension": d, "mean_score": mean_scores[d], "std": std_scores[d]}
+                                for d in DIMS]), floatfmt="{:.3f}"))
+if not A.llm_is_stub():
+    R.append(
+        f"\nScores cluster around 4 with modest spread (per-dimension std "
+        f"{min(std_scores.values()):.2f}-{max(std_scores.values()):.2f}). The 0.5B judge returned "
+        f"valid numeric scores but not the per-score reasons the rubric asks for, so the reason "
+        f"field is omitted -- a known limitation of the small model, which the human-vs-judge "
+        f"comparison below also probes.\n"
+    )
 R.append("\n**Component-wise failure table (one row per golden question)**\n")
 R.append(md_table(pd.DataFrame(comp_rows)))
 

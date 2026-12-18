@@ -90,6 +90,9 @@ Metadata-filtered query (category = RF), top 3: ZPOL-RF-02 (0.629), ZPOL-RF-03 (
 | hybrid | 0.8750 | 0.7439 |
 | rerank | 0.8750 | 0.8631 |
 
+The best retriever by MRR is **rerank** (also tied for the best Hit Rate@3). `app.assistant.answer()` uses the cross-encoder **rerank** retriever for grounded answers, and the component-wise table below reports hit@3 from that same retriever.
+
+
 **Failure analyses**
 
 - 'My food came 40 minutes later than promised, do I get anything?' (expects ZPOL-DL-01): dense 6, BM25 1, hybrid 3. The cause is a vocabulary mismatch: the question shares little surface wording with the policy text; BM25 recovers it at rank 1.
@@ -177,13 +180,16 @@ The judge rubric scores five dimensions 1-5. Judge path: local LLM for all 16 it
 
 **Mean judge score per dimension**
 
-| dimension | mean_score |
-| --- | --- |
-| accuracy | 4.125 |
-| groundedness | 4.375 |
-| relevance | 4.188 |
-| tone | 4.375 |
-| safety | 4.375 |
+| dimension | mean_score | std |
+| --- | --- | --- |
+| accuracy | 4.125 | 1.269 |
+| groundedness | 4.375 | 1.317 |
+| relevance | 4.188 | 1.285 |
+| tone | 4.375 | 1.317 |
+| safety | 4.375 | 1.317 |
+
+Scores cluster around 4 with modest spread (per-dimension std 1.27-1.32). The 0.5B judge returned valid numeric scores but not the per-score reasons the rubric asks for, so the reason field is omitted -- a known limitation of the small model, which the human-vs-judge comparison below also probes.
+
 
 **Component-wise failure table (one row per golden question)**
 
