@@ -1,0 +1,10 @@
+[
+ {"question": "Do you deliver to London?", "type": "near"},
+ {"question": "Which restaurants near me are open right now?", "type": "near"},
+ {"question": "Can I schedule my food order for next Tuesday at 9 pm?", "type": "near"},
+ {"question": "How many calories are in the chicken biryani?", "type": "near"},
+ {"question": "What is the capital of France?", "type": "far"},
+ {"question": "Who won the cricket world cup in 2011?", "type": "far"},
+ {"question": "Can you write me a short poem about the moon?", "type": "far"},
+ {"question": "What is the square root of 2025?", "type": "far"}
+]
