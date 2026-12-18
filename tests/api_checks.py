@@ -43,6 +43,14 @@ def main():
     eta_offline = eta_pipe.predict(offline_df)
     cancel_offline = cancel_pipe.predict_proba(offline_df)[:, 1]
 
+    # Both saved pipelines must start with build_features (no training-serving skew).
+    from src.features import build_features
+    for nm, p in [("eta", eta_pipe), ("cancel", cancel_pipe)]:
+        step_name, step_obj = p.steps[0]
+        assert step_name == "features" and getattr(step_obj, "func", None) is build_features, \
+            f"{nm} pipeline does not start with build_features"
+    print("OK: both saved pipelines start with build_features as the first step")
+
     with TestClient(app) as client:
         assert client.get("/").status_code == 200
         assert client.get("/health").json() == {"status": "ok"}
