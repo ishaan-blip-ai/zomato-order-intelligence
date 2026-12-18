@@ -48,14 +48,20 @@ def main():
         assert client.get("/health").json() == {"status": "ok"}
         assert client.get("/info").status_code == 200
 
+        max_eta_diff, max_prob_diff = 0.0, 0.0
         for i, d in enumerate(dicts):
             r = client.post("/predict/eta", json=d)
             assert r.status_code == 200, r.text
-            assert abs(r.json()["eta_minutes"] - round(float(eta_offline[i]), 2)) < 1e-9
+            de = abs(r.json()["eta_minutes"] - float(eta_offline[i]))
+            assert de < 1e-9, f"ETA diff {de}"
+            max_eta_diff = max(max_eta_diff, de)
             rc = client.post("/predict/cancel-risk", json=d)
             assert rc.status_code == 200, rc.text
-            assert abs(rc.json()["cancel_probability"] - round(float(cancel_offline[i]), 4)) < 1e-9
-        print("OK: API ETA and cancel probability match the offline pipeline within 1e-9 for 5 rows")
+            dp = abs(rc.json()["cancel_probability"] - float(cancel_offline[i]))
+            assert dp < 1e-9, f"cancel prob diff {dp}"
+            max_prob_diff = max(max_prob_diff, dp)
+        print(f"OK: API vs offline match within 1e-9 for 5 rows "
+              f"(max ETA diff {max_eta_diff:.2e}, max prob diff {max_prob_diff:.2e})")
 
         bad = dict(dicts[0]); bad["items"] = 0
         assert client.post("/predict/eta", json=bad).status_code == 422

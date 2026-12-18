@@ -118,11 +118,13 @@ def generate(prompt: str, max_new_tokens: int = 128) -> str:
 # triage
 # ---------------------------------------------------------------------------
 def _first_json(text: str):
-    m = re.search(r"\{.*?\}", text, re.DOTALL)
-    if not m:
+    """Parse the first complete JSON object, including nested objects."""
+    i = text.find("{")
+    if i == -1:
         return None
     try:
-        return json.loads(m.group(0))
+        obj, _ = json.JSONDecoder().raw_decode(text[i:])
+        return obj
     except Exception:
         return None
 

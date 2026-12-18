@@ -189,10 +189,11 @@ zeroed = [lasso_names[i] for i in np.where(np.abs(lasso_coef) < 1e-10)[0]]
 
 # Regularisation grid: CV-RMSE per alpha for each regulariser.
 from sklearn.linear_model import Ridge
-ridge_rmse = {}
+ridge_rmse, ridge_std = {}, {}
 for a in alphas:
     m_, _s = cv_rmse(make_pipeline(Ridge(alpha=a), fc, drop_first=True))
     ridge_rmse[a] = m_
+    ridge_std[a] = _s
 _lm = lasso.named_steps["model"]
 lasso_rmse = {float(a): float(r) for a, r in zip(_lm.alphas_, np.sqrt(_lm.mse_path_.mean(axis=1)))}
 _em = enet.named_steps["model"]
@@ -294,11 +295,12 @@ cand_params = {
     "random_forest": {"estimator": "RandomForestRegressor", "n_estimators": 300, "min_samples_leaf": 5},
     "xgboost": {"estimator": "XGBRegressor", "n_estimators": int(best_it), "max_depth": 6, "learning_rate": 0.1, "subsample": 0.9, "colsample_bytree": 0.9},
 }
-cand_scores = {}
+cand_scores, cand_std = {}, {}
 for name, pipe in candidates.items():
     m, s = cv_rmse(pipe)
     vr = val_rmse(pipe)
     cand_scores[name] = m
+    cand_std[name] = s
     log_run(name, name, cand_params[name], m, s, vr, "single-model candidate")
 
 # Exhaustive grid search over Ridge alpha (one family); reuse the grid CV-RMSE.
@@ -306,7 +308,7 @@ from sklearn.linear_model import Ridge
 for a in alphas:
     pipe = make_pipeline(Ridge(alpha=a), fc, drop_first=True)
     vr = val_rmse(pipe)
-    log_run(f"grid_ridge_a{a:.4g}", "ridge_grid", {"alpha": float(a)}, ridge_rmse[a], None, vr,
+    log_run(f"grid_ridge_a{a:.4g}", "ridge_grid", {"alpha": float(a)}, ridge_rmse[a], ridge_std[a], vr,
             "exhaustive grid search (Ridge alpha)")
 
 # Randomised search over XGBoost (>=20 configs), then log a few sampled configs.
@@ -342,7 +344,7 @@ final_test = {
     "test_mae": round(float(mean_absolute_error(y_test, pred_test)), 4),
     "test_r2": round(float(r2_score(y_test, pred_test)), 4),
 }
-log_run("FINAL", best_name, {"chosen": True}, cand_scores[best_name], None, final_val_rmse,
+log_run("FINAL", best_name, {"chosen": True}, cand_scores[best_name], cand_std[best_name], final_val_rmse,
         "chosen model; refit on full train; sole row with test metrics", final_test)
 
 cols = ["run_id", "model", "data_version", "params_json", "cv_rmse_mean", "cv_rmse_std",

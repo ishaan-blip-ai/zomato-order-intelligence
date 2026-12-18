@@ -43,6 +43,8 @@ async def lifespan(app: FastAPI):
     MODELS["eta"] = joblib.load("models/eta_pipeline.joblib")
     MODELS["cancel"] = joblib.load("models/cancel_pipeline.joblib")
     MODELS["threshold"] = json.load(open("models/cancel_threshold.json"))["threshold"]
+    MODELS["guard_threshold"] = (json.load(open("models/guard_threshold.json"))["threshold"]
+                                 if os.path.exists("models/guard_threshold.json") else 0.35)
     MODELS["eta_version"] = sha256_file("models/eta_pipeline.joblib")[:12]
     MODELS["cancel_version"] = sha256_file("models/cancel_pipeline.joblib")[:12]
     yield
@@ -101,7 +103,8 @@ def predict_eta(order: OrderFeatures):
     eta = float(MODELS["eta"].predict(order.to_frame())[0])
     ms = (time.perf_counter() - t0) * 1000
     _log("/predict/eta", round(eta, 2), eta, MODELS["eta_version"], ms)
-    return {"eta_minutes": round(eta, 2), "model_version": MODELS["eta_version"]}
+    # full-precision value so training/serving equality is testable to 1e-9
+    return {"eta_minutes": eta, "eta_minutes_display": round(eta, 2), "model_version": MODELS["eta_version"]}
 
 
 @app.post("/predict/cancel-risk")
@@ -112,8 +115,8 @@ def predict_cancel(order: OrderFeatures):
     flag = bool(prob >= thr)
     ms = (time.perf_counter() - t0) * 1000
     _log("/predict/cancel-risk", int(flag), prob, MODELS["cancel_version"], ms)
-    return {"cancel_probability": round(prob, 4), "flag": flag, "threshold": thr,
-            "model_version": MODELS["cancel_version"]}
+    return {"cancel_probability": prob, "cancel_probability_display": round(prob, 4),
+            "flag": flag, "threshold": thr, "model_version": MODELS["cancel_version"]}
 
 
 @app.post("/support/ask")
@@ -126,7 +129,7 @@ def support_ask(req: AskRequest):
     if guard_in["blocked"]:
         return {"answer": A.REFUSAL, "refused": True, "sources": [],
                 "guardrails": {"input": guard_in, "reason": "prompt-injection blocked"}}
-    res = A.answer(req.question)
+    res = A.answer(req.question, threshold=MODELS["guard_threshold"])
     sanitized = OG.sanitize_output(res["answer"])
     return {"answer": sanitized["clean"], "refused": res["refused"], "sources": res["sources"],
             "guardrails": {"input": guard_in, "output": {k: v for k, v in sanitized.items() if k != "clean"},
