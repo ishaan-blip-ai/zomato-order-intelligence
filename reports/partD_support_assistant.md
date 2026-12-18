@@ -212,5 +212,5 @@ Scores cluster around 4 with modest spread (per-dimension std 1.27-1.32). The 0.
 | On which weekday do partners receive p | yes | answered | 5 |
 | Do Gold members pay delivery fee on a  | yes | answered | 4 |
 
-**Human vs judge (8 answers).** `data/human_eval.json` holds the 8 assistant answers with the judge's accuracy score and a null `human_accuracy` for each. The student grades these 8 answers (academic-integrity requirement); re-running this script then prints the mean absolute difference and the share within one point. Numbers are intentionally not fabricated here.
+**Human vs judge (8 answers).** Mean absolute difference 1.875; share within one point 0.375 (from 8 graded answers in `data/human_eval.json`). Of the 8 answers the judge over-scored 5 (rated a wrong or self-contradictory answer higher than the human did) and under-scored 2 (penalised a correct answer), with 1 exact match. The errors run in both directions, so the 0.5B judge is noisy rather than biased one way; this is why the pipeline keeps a human check in the loop and does not treat the automated accuracy score as ground truth.
 

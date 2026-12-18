@@ -438,9 +438,17 @@ if graded:
     diffs = [abs(h["human_accuracy"] - h["judge_accuracy"]) for h in graded]
     mad = float(np.mean(diffs))
     within1 = float(np.mean([d <= 1 for d in diffs]))
+    over = sum(1 for h in graded if h["judge_accuracy"] > h["human_accuracy"])
+    under = sum(1 for h in graded if h["judge_accuracy"] < h["human_accuracy"])
+    agree = sum(1 for d in diffs if d == 0)
     R.append(
         f"\n**Human vs judge (8 answers).** Mean absolute difference {mad:.3f}; share within one "
-        f"point {within1:.3f} (from {len(graded)} graded answers in `data/human_eval.json`).\n"
+        f"point {within1:.3f} (from {len(graded)} graded answers in `data/human_eval.json`). "
+        f"Of the {len(graded)} answers the judge over-scored {over} (rated a wrong or self-"
+        f"contradictory answer higher than the human did) and under-scored {under} (penalised a "
+        f"correct answer), with {agree} exact match. The errors run in both directions, so the "
+        f"0.5B judge is noisy rather than biased one way; this is why the pipeline keeps a human "
+        f"check in the loop and does not treat the automated accuracy score as ground truth.\n"
     )
 else:
     R.append(
