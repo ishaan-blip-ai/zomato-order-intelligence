@@ -10,7 +10,7 @@ Three gates (data-quality, model, output) each return pass/fail with reasons and
 
 ## 3. Structured logging and monitoring
 
-Each prediction writes one JSON line to `logs/predictions.jsonl` (gitignored) with timestamp, model version, endpoint, prediction, a confidence value and latency, and never the raw body or personal data. Over 200 simulated requests: counter {'total_predictions': 200, 'total_errors': 0}, flagged-gauge (last 100 cancel predictions) 0.360, latency **P50 13.78 ms, P95 17.79 ms, P99 24.94 ms**. The P99 matters more than the average because it captures the slow tail that users actually feel; a good mean can still hide unacceptable worst-case latency.
+Each prediction writes one JSON line to `logs/predictions.jsonl` (gitignored) with timestamp, model version, endpoint, prediction, a confidence value and latency, and never the raw body or personal data. Over 200 simulated requests: counter {'total_predictions': 200, 'total_errors': 0}, flagged-gauge (last 100 cancel predictions) 0.360, latency **P50 6.59 ms, P95 7.31 ms, P99 7.54 ms**. The P99 matters more than the average because it captures the slow tail that users actually feel; a good mean can still hide unacceptable worst-case latency.
 
 ## 4. Drift detection
 
@@ -95,6 +95,16 @@ Demographic-parity difference 0.0679; equal-opportunity (TPR) difference 0.1531;
 | help_center.json | text | non-identifying (public policy) | retain |
 | golden_set.json | question | non-identifying (test data) | retain |
 | golden_set.json | expected_doc_id | non-identifying (test data) | retain |
+| oos_questions.json | question | non-identifying (test data) | retain |
+| oos_questions.json | type | non-identifying (test data) | retain |
+| human_eval.json | question | non-identifying (test data) | retain |
+| human_eval.json | assistant_answer | non-identifying (model output) | retain |
+| human_eval.json | judge_accuracy | non-identifying (eval score) | retain |
+| human_eval.json | human_accuracy | non-identifying (eval score) | retain |
+| train.csv | (all columns) | derived split of orders.csv | inherit orders.csv classification; is_value_outlier is a non-identifying flag |
+| test.csv | (all columns) | derived split of orders.csv | inherit orders.csv classification; is_value_outlier is a non-identifying flag |
+| train_imputed.csv | (all columns) | derived split of orders.csv | inherit orders.csv classification; is_value_outlier is a non-identifying flag |
+| test_imputed.csv | (all columns) | derived split of orders.csv | inherit orders.csv classification; is_value_outlier is a non-identifying flag |
 
 Pseudonymisation replaces an identifier with a reversible token (re-linkable with a key held separately); anonymisation irreversibly removes the link so re-identification is not possible. Prediction logs store **no** identifiers at all here -- only the prediction, a confidence and latency -- which is stronger than pseudonymisation for an operational log that does not need to be re-linked to a customer.
 

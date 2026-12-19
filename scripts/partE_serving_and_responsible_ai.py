@@ -257,6 +257,16 @@ privacy = [
     ("help_center.json", "text", "non-identifying (public policy)", "retain"),
     ("golden_set.json", "question", "non-identifying (test data)", "retain"),
     ("golden_set.json", "expected_doc_id", "non-identifying (test data)", "retain"),
+    ("oos_questions.json", "question", "non-identifying (test data)", "retain"),
+    ("oos_questions.json", "type", "non-identifying (test data)", "retain"),
+    ("human_eval.json", "question", "non-identifying (test data)", "retain"),
+    ("human_eval.json", "assistant_answer", "non-identifying (model output)", "retain"),
+    ("human_eval.json", "judge_accuracy", "non-identifying (eval score)", "retain"),
+    ("human_eval.json", "human_accuracy", "non-identifying (eval score)", "retain"),
+    ("train.csv", "(all columns)", "derived split of orders.csv", "inherit orders.csv classification; is_value_outlier is a non-identifying flag"),
+    ("test.csv", "(all columns)", "derived split of orders.csv", "inherit orders.csv classification; is_value_outlier is a non-identifying flag"),
+    ("train_imputed.csv", "(all columns)", "derived split of orders.csv", "inherit orders.csv classification; is_value_outlier is a non-identifying flag"),
+    ("test_imputed.csv", "(all columns)", "derived split of orders.csv", "inherit orders.csv classification; is_value_outlier is a non-identifying flag"),
 ]
 R.append("### (ii) Privacy classification of every data column/key\n")
 R.append(md_table(pd.DataFrame(privacy, columns=["file", "column_or_key", "classification", "decision"])))
